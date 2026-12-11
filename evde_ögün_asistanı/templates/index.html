@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+
+<head>
+    <meta charset="utf-8">
+    <title>Evdeki Malzemelerle Öğün & Su Asistanı</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 860px;
+            margin: 28px auto;
+            padding: 0 16px;
+            background: #f4f7f5;
+            color: #1e293b;
+        }
+
+        .box {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #15803d;
+            color: #fff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button.blue {
+            background: #0369a1;
+        }
+
+        button.gray {
+            background: #64748b;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #dcfce7;
+            color: #14532d;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            margin: 2px;
+        }
+
+        .tag-missing {
+            background: #fef3c7;
+            color: #78350f;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Evdeki Malzemelerle Öğün & Su Asistanı</h1>
+
+    <div class="box">
+        <h2>1. Boy, Kilo, Yaş, Cinsiyet ve Hedef</h2>
+        <p><strong>Günlük Tahmini Kalori Hedefin:</strong> {{ daily_kcal }} kcal</p>
+        <form method="post" action="{{ url_for('save_profile') }}">
+            <div class="grid">
+                <div>
+                    <label>Cinsiyet</label>
+                    <select name="gender">
+                        <option value="kadin" {% if user.gender=='kadin' %}selected{% endif %}>Kadın</option>
+                        <option value="erkek" {% if user.gender=='erkek' %}selected{% endif %}>Erkek</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Yaş</label>
+                    <input type="number" name="age" min="10" max="110" value="{{ user.age }}" required>
+                </div>
+                <div>
+                    <label>Boy (cm)</label>
+                    <input type="number" step="0.5" name="height" min="100" max="240" value="{{ user.height }}"
+                        required>
+                </div>
+                <div>
+                    <label>Kilo (kg)</label>
+                    <input type="number" step="0.1" name="weight" min="30" max="300" value="{{ user.weight }}" required>
+                </div>
+                <div>
+                    <label>Hedef</label>
+                    <select name="goal">
+                        <option value="ver" {% if user.goal=='ver' %}selected{% endif %}>Kilo Ver (-400 kcal)</option>
+                        <option value="koru" {% if user.goal=='koru' %}selected{% endif %}>Kilo Koru</option>
+                        <option value="al" {% if user.goal=='al' %}selected{% endif %}>Kilo Al (+350 kcal)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit">Bilgileri Kaydet</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="box">
+        <h2>2. Öğün Seç ve Evdeki Malzemeleri Gir</h2>
+        <form method="post" action="{{ url_for('create_meal') }}">
+            <div class="grid">
+                <div>
+                    <label>İstediğin Öğün</label>
+                    <select name="meal">
+                        <option value="kahvalti" {% if selected_meal=='kahvalti' %}selected{% endif %}>Kahvaltı</option>
+                        <option value="ogle" {% if selected_meal=='ogle' %}selected{% endif %}>Öğle</option>
+                        <option value="aksam" {% if selected_meal=='aksam' %}selected{% endif %}>Akşam</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 12px;">
+                <label>Evdeki Malzemeler (virgülle ayır)</label>
+                <textarea name="ingredients" rows="2">{{ ingredients_text }}</textarea>
+            </div>
+            <div class="actions">
+                <button type="submit" class="blue">Öğün Hazırla</button>
+            </div>
+        </form>
+
+        {% if meal_plan %}
+        <hr style="margin: 18px 0;">
+        <h3>Hazırlanan Öğün: {{ meal_plan.title }}</h3>
+        <p><strong>Öğün Kalorisi:</strong> {{ meal_plan.kcal }} kcal (Hedef öğün kalorisi: ~{{ meal_plan.target_kcal }}
+            kcal)</p>
+        <p><strong>Hazırlanışı:</strong> {{ meal_plan.recipe }}</p>
+        <div>
+            <strong>Evde Olan Malzemeler:</strong>
+            {% for item in meal_plan.matched %}
+            <span class="tag">{{ item }}</span>
+            {% else %}
+            <span>Eşleşen malzeme bulunamadı.</span>
+            {% endfor %}
+        </div>
+        <div style="margin-top: 8px;">
+            <strong>Eksik Malzemeler:</strong>
+            {% for item in meal_plan.missing %}
+            <span class="tag tag-missing">{{ item }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>3. Günlük Su Takibi</h2>
+        <p><strong>İçilen Su:</strong> {{ water_ml }} ml ({{ (water_ml / 250)|round(1) }} bardak) / Günlük Hedef: {{
+            water_target }} ml</p>
+        <div class="actions">
+            <form method="post" action="{{ url_for('water_add') }}">
+                <input type="hidden" name="amount" value="250">
+                <button type="submit">+1 Bardak (250 ml)</button>
+            </form>
+            <form method="post" action="{{ url_for('water_add') }}">
+                <input type="hidden" name="amount" value="500">
+                <button type="submit" class="blue">+500 ml</button>
+            </form>
+            <form method="post" action="{{ url_for('water_reset') }}">
+                <button type="submit" class="gray">Sıfırla</button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>
